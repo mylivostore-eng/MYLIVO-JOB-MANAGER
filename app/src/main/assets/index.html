@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MYLIVO JOB MANAGER</title>
+<style>
+:root{--navy:#17365d;--blue:#eaf2f8;--line:#dbe3ec;--text:#1f2937;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--text);font:15px/1.5 Arial, sans-serif}
+.wrap{max-width:1200px;margin:28px auto;padding:0 18px}
+header{background:var(--navy);color:#fff;padding:24px 26px;border-radius:14px 14px 0 0}
+h1{margin:0;font-size:24px;letter-spacing:.2px}header p{margin:6px 0 0;color:#dbeafe}
+main{background:#fff;padding:22px;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;box-shadow:0 8px 28px #17365d12}
+.summary{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:12px;margin-bottom:20px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:#fbfdff}
+.stat span{display:block;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase}
+.stat strong{font-size:25px;color:var(--navy)}
+.formgrid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;font-weight:700;color:#475569}
+input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:white;font:inherit;color:var(--text)}
+textarea{min-height:42px;resize:vertical}
+.actions{display:flex;gap:9px;align-items:end;margin-top:12px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+.primary{background:var(--navy);color:white}.secondary{background:#e8eef5;color:var(--navy)}.danger{background:#fee2e2;color:#991b1b;padding:7px 10px}
+.toolbar{display:flex;gap:10px;justify-content:space-between;align-items:center;margin:24px 0 12px;flex-wrap:wrap}
+.toolbar h2{font-size:18px;margin:0}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters input,.filters select{min-width:145px}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.project-card{border:1px solid var(--line);border-radius:10px;margin:14px 0;background:#fff;overflow:hidden}
+.project-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#dce8f4;color:#17365d;padding:10px 12px;font-weight:700}
+.project-head .project-actions{display:flex;gap:5px;flex-wrap:wrap}
+.project-head button{padding:6px 9px;font-size:11px}
+.project-card .tablebox{border:0;border-radius:0;border-top:1px solid var(--line)}
+th{position:relative}th .col-resizer{position:absolute;right:-3px;top:0;width:8px;height:100%;cursor:col-resize;z-index:3;touch-action:none}th .col-resizer:hover,th .col-resizer.dragging{background:#93c5fd;opacity:.8}
+table{border-collapse:collapse;width:100%;min-width:1050px}th{background:var(--navy);color:white;text-align:left;padding:11px 10px;font-size:12px}td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:nth-child(even){background:#f8fafc}
+td input,td select{padding:7px;font-size:13px}
+.pill{display:inline-block;border-radius:20px;padding:3px 9px;font-size:11px;font-weight:700}
+.High{background:#fee2e2;color:#991b1b}.Medium{background:#fef3c7;color:#92400e}.Low{background:#dcfce7;color:#166534}
+.empty{text-align:center;color:var(--muted);padding:28px}
+tr.alert-overdue td{background:#fee2e2!important;color:#991b1b!important}
+tr.alert-today td{background:#fef3c7!important;color:#92400e!important}
+tr.alert-upcoming td{background:#ffedd5!important;color:#9a3412!important}
+.alert-legend{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 12px;font-size:12px;color:#475569}
+.alert-legend span{display:inline-flex;align-items:center;gap:5px}
+.alert-dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+.alert-dot.red{background:#ef4444}.alert-dot.yellow{background:#facc15}.alert-dot.orange{background:#fb923c}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+@media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr 1fr}h1{font-size:20px}}
+@media(max-width:480px){.formgrid{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}}
+
+/* Keep the Due Date column on a single line */
+th:nth-child(6),
+td:nth-child(6) {
+  white-space: nowrap;
+  min-width: 110px;
+}
+
+
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+@media print {
+  body { background: #fff !important; font-size: 9px; }
+  .wrap { max-width: none; margin: 0; padding: 0; }
+  header { border-radius: 0; padding: 10px 12px; }
+  h1 { font-size: 16px; }
+  main { padding: 10px; border: 0; box-shadow: none; }
+  .summary { gap: 6px; margin-bottom: 10px; }
+  .stat { padding: 6px 8px; }
+  .stat strong { font-size: 16px; }
+  .formgrid, #taskForm, .toolbar .filters, .toolbar, .note,
+  main > .actions, th:last-child, td:last-child { display: none !important; }
+  .tablebox { overflow: visible !important; border: 0; }
+  table { width: 100% !important; min-width: 0 !important; table-layout: fixed; }
+  th, td { padding: 5px 4px !important; font-size: 8px !important; overflow-wrap: anywhere; }
+  th:nth-child(1), td:nth-child(1) { width: 4%; }
+  th:nth-child(2), td:nth-child(2) { width: 18%; }
+  th:nth-child(3), td:nth-child(3) { width: 22%; }
+  th:nth-child(4), td:nth-child(4) { width: 8%; }
+  th:nth-child(5), td:nth-child(5) { width: 8%; }
+  th:nth-child(6), td:nth-child(6) { width: 12%; white-space: nowrap; min-width: 0; }
+  th:nth-child(7), td:nth-child(7) { width: 13%; }
+  th:nth-child(8), td:nth-child(8) { width: 15%; }
+  td select { appearance: none; border: 0; padding: 0 !important; background: transparent; font-size: 8px !important; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+}
+
+
+/* Give project and job details most of the dashboard space. */
+@media screen {
+  table { table-layout: fixed; min-width: 1250px; }
+  th:nth-child(1) { width: 4%; }
+  th:nth-child(2) { width: 21%; }
+  th:nth-child(3) { width: 28%; }
+  th:nth-child(4) { width: 8%; }
+  th:nth-child(5) { width: 7%; }
+  th:nth-child(6) { width: 9%; }
+  th:nth-child(7) { width: 10%; }
+  th:nth-child(8) { width: 9%; }
+  th:nth-child(9) { width: 4%; }
+  td { overflow-wrap: anywhere; }
+  td:last-child, th:last-child { padding: 5px 3px; }
+  td:last-child button { display: block; width: 100%; padding: 4px 2px; margin: 2px 0; font-size: 10px; border-radius: 4px; }
+}
+@media print {
+  th:nth-child(2), td:nth-child(2) { width: 22%; }
+  th:nth-child(3), td:nth-child(3) { width: 28%; }
+  th:nth-child(4), td:nth-child(4) { width: 7%; }
+  th:nth-child(5), td:nth-child(5) { width: 7%; }
+  th:nth-child(6), td:nth-child(6) { width: 10%; }
+  th:nth-child(7), td:nth-child(7) { width: 10%; }
+  th:nth-child(8), td:nth-child(8) { width: 12%; }
+}
+
+/* Compact remarks; prioritize project and job details. */
+@media screen {
+  table { min-width: 1150px; }
+  th:nth-child(1) { width: 4%; }
+  th:nth-child(2) { width: 23%; }
+  th:nth-child(3) { width: 31%; }
+  th:nth-child(4) { width: 8%; }
+  th:nth-child(5) { width: 7%; }
+  th:nth-child(6) { width: 9%; }
+  th:nth-child(7) { width: 10%; }
+  th:nth-child(8) { width: 4%; }
+  th:nth-child(9) { width: 4%; }
+  th:nth-child(8), td:nth-child(8) { padding: 6px 4px; font-size: 11px; overflow-wrap: anywhere; }
+}
+@media print {
+  th:nth-child(2), td:nth-child(2) { width: 24%; }
+  th:nth-child(3), td:nth-child(3) { width: 32%; }
+  th:nth-child(8), td:nth-child(8) { width: 5%; }
+}
+
+
+@media screen and (max-width:600px){
+ .wrap{margin:8px auto;padding:0 8px}header{padding:15px}main{padding:12px}
+ .summary{gap:6px}.stat{padding:8px}.stat strong{font-size:20px}
+ .formgrid .field{grid-column:auto!important}.filters{width:100%}.filters input,.filters select{min-width:0;flex:1 1 130px}
+ input,select,textarea,button{font-size:16px}.tablebox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .mobilehint{display:block!important}.actions button{flex:1 1 auto}
+}
+.mobilehint{display:none}
+@media print{.backupTools,.mobilehint,#storageWarning{display:none!important}}
+
+#printReport{display:none}
+@page{size:A4 landscape;margin:0}
+@media print{
+ html,body{width:100%;margin:0!important;padding:0!important;background:#fff!important}
+ .wrap{display:none!important}
+ #printReport{display:block!important;color:#111;font:9pt Arial,sans-serif;padding:10mm!important;margin:0!important;width:100%!important;box-sizing:border-box}
+ #printReport h1{font-size:15pt;text-align:center;text-transform:uppercase;margin:0 0 3mm;overflow-wrap:anywhere}
+ #printReport p{font-size:8pt;font-weight:400;text-align:left;margin:0 0 3mm}
+ #printReport table{border-collapse:collapse;width:100%!important;max-width:100%!important;table-layout:fixed;page-break-inside:auto}
+ #printReport th,#printReport td{display:table-cell!important;border:1px solid #777;padding:3px 4px!important;font-size:7.5pt!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;vertical-align:middle}
+ #printReport th{background:#e3ebf4!important;color:#17365d!important;font-weight:bold;text-align:center!important}
+ #printReport tr.overdue-row td{background:#fee2e2!important;color:#b91c1c!important}
+ #printReport thead{display:table-header-group}
+ #printReport tfoot{display:table-footer-group}
+ #printReport .brandline{text-align:right;font-weight:700;font-size:9px;color:#64748b;margin:0 5mm 3mm 0}
+ #printReport .reportdate{text-align:left;font-size:8pt;font-weight:400;margin:0 0 3mm 0}
+ #printReport tr{break-inside:avoid;page-break-inside:avoid}
+}
+ .project-group td{background:#dce8f4!important;color:#17365d;font-weight:700;border-top:2px solid #17365d;padding:8px 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>MYLIVO JOB MANAGER</h1><p id="todayDisplay"></p></header>
+<main>
+<section class="summary" aria-label="Task summary">
+<div class="stat"><span>Total Tasks</span><strong id="total">0</strong></div>
+<div class="stat"><span>Pending</span><strong id="pending">0</strong></div>
+<div class="stat"><span>In Progress</span><strong id="progress">0</strong></div>
+<div class="stat"><span>Completed</span><strong id="completed">0</strong></div>
+<div class="stat"><span>Overdue</span><strong id="overdue">0</strong></div>
+</section>
+<h2 id="formTitle">Add New Task</h2>
+<form id="taskForm">
+<div class="formgrid">
+<div class="field"><label for="responsible">ASSIGN TO</label><input id="responsible" list="responsibleNames" placeholder="Name of assigned person"></div>
+<div class="field"><label for="project">PROJECT NAME *</label><input id="project" list="projectNames" required placeholder="e.g. ZAN Footwear Industries Ltd."></div>
+<div class="field"><label for="task">JOB DESCRIPTION *</label><input id="task" required placeholder="e.g. Submit project estimate"></div>
+<div class="field"><label for="category">CATEGORY</label><select id="category"><option>Office</option><option>Personal</option><option>Learning</option><option>Family</option><option>Other</option></select></div>
+<div class="field"><label for="priority">PRIORITY</label><select id="priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+<div class="field"><label for="due">DUE DATE</label><input id="due" type="date"></div>
+<div class="field"><label for="status">STATUS</label><select id="status"><option>Pending</option><option>In Progress</option><option>On Hold</option><option>Waiting for Response</option><option>Completed</option></select></div>
+<div class="field" style="grid-column:span 3"><label for="remarks">REMARKS</label><input id="remarks" placeholder="Short note"></div>
+</div>
+<div class="actions"><button class="primary" type="submit" id="saveBtn">＋ Add Task</button><button class="secondary" type="button" id="cancelBtn" hidden>Cancel Edit</button></div>
+</form>
+<datalist id="projectNames"></datalist><datalist id="responsibleNames"></datalist>
+<div class="toolbar"><h2>Task List</h2><div class="filters">
+<select id="filterProject" aria-label="Filter by project"><option value="">All Projects</option></select>
+<input id="search" placeholder="Search tasks…">
+<select id="filterStatus"><option value="">All Statuses</option><option>Pending</option><option>In Progress</option><option>On Hold</option><option>Waiting for Response</option><option>Completed</option><option>Overdue</option></select>
+<select id="filterCategory"><option value="">All Categories</option><option>Office</option><option>Personal</option><option>Learning</option><option>Family</option><option>Other</option></select>
+<select id="filterResponsible" aria-label="Filter by assigned person"><option value="">All Assign Tos</option></select>
+</div></div>
+<p class="note" id="projectSummary"></p>
+<p class="note mobilehint">Swipe left or right to see all columns.</p>
+<div class="alert-legend"><span><i class="alert-dot red"></i> Overdue</span><span><i class="alert-dot yellow"></i> Due Today</span><span><i class="alert-dot orange"></i> Due within 3 days</span></div><div id="jobGroups"></div><div id="empty" class="empty">No tasks yet. Add your first task above.</div>
+<p class="note" id="storageWarning">Tasks are saved locally in this browser when storage is available. Keep a backup; clearing browser data or moving the file may lose access to saved tasks.</p>
+<div class="actions backupTools"><button class="primary" type="button" id="backup">Backup Data</button><button class="secondary" type="button" id="restore">Restore Backup</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div>
+<p class="note">Backup includes tasks and compatible backup settings. Restore replaces the current data after confirmation. Changes are automatically saved in this browser when storage is available. PDF opens the print dialog; choose Save as PDF.</p>
+<p class="note">Reports export the currently filtered task list in your chosen project and job order. Select All Projects and clear other filters to export all tasks.</p>
+<div class="actions"><button class="primary" type="button" id="xlsx">Export ALL Jobs – Excel</button><button class="secondary" type="button" id="pdf">Export ALL Jobs – PDF</button><button class="secondary" type="button" id="docx">Export ALL Jobs – Word</button></div>
+<h2 style="margin-top:22px">Assign To Pending Job List</h2>
+<p class="note">Choose a assigned person to export all unfinished jobs (Pending, In Progress, On Hold, Waiting for Response and Overdue). Completed jobs are excluded.</p>
+<div class="actions"><select id="exportResponsible" aria-label="Select assigned person"><option value="">Select Assign To</option></select><button class="primary" type="button" onclick="exportResponsibleJobs('xlsx')">Export Pending Jobs – Excel</button><button class="secondary" type="button" onclick="exportResponsibleJobs('pdf')">Export Pending Jobs – PDF</button><button class="secondary" type="button" onclick="exportResponsibleJobs('docx')">Export Pending Jobs – Word</button></div>
+</main></div>
+<script>
+function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function reportDate(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
+function reportDateTime(){return new Date().toLocaleString();}
+function fileDateTime(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');}
+function alertClass(t){if(!t.due||t.status==='Completed')return '';const today=localDate();if(t.due<today)return 'alert-overdue';if(t.due===today)return 'alert-today';const now=new Date();now.setHours(0,0,0,0);const due=new Date(t.due+'T00:00:00');const days=Math.round((due-now)/86400000);return days>0&&days<=3?'alert-upcoming':'';}
+const KEY='personalTaskTracker_v1';
+let tasks=[];let editing=null;
+try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[];tasks=tasks.map(t=>({...t,responsible:typeof t.responsible==='string'?t.responsible:''}));}catch(e){tasks=[]}
+const $=id=>document.getElementById(id);
+const statuses=['Pending','In Progress','On Hold','Waiting for Response','Completed','Overdue'];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){$('storageWarning').textContent='Browser storage unavailable. Use Backup Data before closing this page.';}render()}
+function effectiveStatus(t){const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(t.status!=='Completed' && t.due && t.due < today)return 'Overdue';return t.status}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function projectKey(t){return String(t.project||'').trim().replace(/\s+/g,' ').toLowerCase();}
+function projectList(){const m=new Map();tasks.forEach(t=>{const k=projectKey(t);if(!m.has(k))m.set(k,String(t.project||'').trim().replace(/\s+/g,' '));});return [...m.entries()];}
+function responsibleList(){return [...new Set(tasks.map(t=>String(t.responsible||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));}
+function filteredTasks(){const q=$('search').value.toLowerCase(),fs=$('filterStatus').value,fc=$('filterCategory').value,fp=$('filterProject').value,fr=$('filterResponsible').value;return tasks.filter(t=>(!q||((t.project||'')+' '+(t.task||'')+' '+(t.responsible||'')+' '+(t.remarks||'')).toLowerCase().includes(q))&&(!fs||effectiveStatus(t)===fs||t.status===fs)&&(!fc||t.category===fc)&&(!fp||projectKey(t)===fp)&&(!fr||String(t.responsible||'').trim()===fr)).sort((a,b)=>{const ar=String(a.responsible||'').trim().toLocaleLowerCase(),br=String(b.responsible||'').trim().toLocaleLowerCase();const personOrder=ar.localeCompare(br);if(personOrder!==0)return personOrder;const ad=String(a.due||'').trim(),bd=String(b.due||'').trim();if(!ad&&!bd)return 0;if(!ad)return 1;if(!bd)return -1;return ad.localeCompare(bd);});}
+function render(){
+ const counts={Pending:0,'In Progress':0,Completed:0,Overdue:0};
+ tasks.forEach(t=>{const s=effectiveStatus(t);if(counts[s]!==undefined)counts[s]++});
+ $('total').textContent=tasks.length;$('pending').textContent=counts.Pending;$('progress').textContent=counts['In Progress'];$('completed').textContent=counts.Completed;$('overdue').textContent=counts.Overdue;
+ const projects=projectList(), selected=$('filterProject').value, selectedResponsible=$('filterResponsible').value, selectedExportResponsible=$('exportResponsible').value;
+ $('filterProject').innerHTML='<option value="">All Projects</option>'+projects.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');
+ $('filterProject').value=projects.some(([k])=>k===selected)?selected:'';
+ $('projectNames').innerHTML=projects.map(([k,n])=>`<option value="${esc(n)}"></option>`).join('');
+ const people=responsibleList();$('responsibleNames').innerHTML=people.map(n=>`<option value="${esc(n)}"></option>`).join('');
+ $('filterResponsible').innerHTML='<option value="">All Assign Tos</option>'+people.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('filterResponsible').value=people.includes(selectedResponsible)?selectedResponsible:'';
+ $('exportResponsible').innerHTML='<option value="">Select Assign To</option>'+people.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('exportResponsible').value=people.includes(selectedExportResponsible)?selectedExportResponsible:'';
+ const shown=filteredTasks();
+ $('projectSummary').textContent=people.length+' assigned persons · '+shown.length+' of '+tasks.length+' tasks shown · Each assigned person has an individual table and horizontal scrollbar.';
+ const groupMap=new Map();shown.forEach(t=>{const key=String(t.responsible||'').trim()||'__unassigned__';if(!groupMap.has(key))groupMap.set(key,[]);groupMap.get(key).push(t);});
+ const groupKeys=[...groupMap.keys()].sort((a,b)=>{if(a==='__unassigned__')return 1;if(b==='__unassigned__')return -1;return a.localeCompare(b);});
+ $('jobGroups').innerHTML=groupKeys.map((person)=>{
+  const groupTasks=groupMap.get(person), displayName=person==='__unassigned__'?'UNASSIGNED':person.toLocaleUpperCase();
+  const rows=groupTasks.map((t,rowNo)=>{const ix=tasks.indexOf(t),st=effectiveStatus(t);return `<tr class="${alertClass(t)}"><td>${rowNo+1}</td><td>${esc(t.responsible||'—')}</td><td>${esc(t.project||'—')}</td><td>${esc(t.task)}</td><td>${esc(t.category)}</td><td><span class="pill ${esc(t.priority)}">${esc(t.priority)}</span></td><td>${esc(t.due||'—')}</td><td><select aria-label="Change status" onchange="changeStatus(${ix},this.value)">${statuses.map(x=>`<option ${x===st?'selected':''}>${x}</option>`).join('')}</select></td><td>${esc(t.remarks||'—')}</td><td><button class="secondary" title="Move job up" onclick="moveJob(${ix},-1)" ${rowNo===0?'disabled':''}>↑</button> <button class="secondary" title="Move job down" onclick="moveJob(${ix},1)" ${rowNo===groupTasks.length-1?'disabled':''}>↓</button> <button class="secondary" onclick="editTask(${ix})">Edit</button> <button class="danger" onclick="deleteTask(${ix})">Delete</button></td></tr>`}).join('');
+  const encoded=encodeURIComponent(person==='__unassigned__'?'':person).replaceAll("'",'%27');
+  return `<section class="project-card"><div class="project-head"><span>${esc(displayName)} · ${groupTasks.length} JOB(S) · PENDING: ${groupTasks.filter(t=>effectiveStatus(t)!=='Completed').length} · COMPLETED: ${groupTasks.filter(t=>t.status==='Completed').length}</span><div class="project-actions"><button class="primary" onclick="exportResponsibleGroup('${encoded}','xlsx')">Excel</button><button class="secondary" onclick="exportResponsibleGroup('${encoded}','pdf')">PDF</button><button class="secondary" onclick="exportResponsibleGroup('${encoded}','docx')">Word</button></div></div><div class="tablebox"><table class="job-table"><thead><tr><th>SL</th><th>Assign To</th><th>Project Name</th><th>Job Description</th><th>Category</th><th>Priority</th><th>Due Date</th><th>Status</th><th>Remarks</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+ }).join('');
+ attachColumnResizers();
+ $('empty').style.display=shown.length?'none':'block';
+}
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();const item={project:$('project').value.trim().replace(/\s+/g,' '),task:$('task').value.trim(),responsible:$('responsible').value.trim().replace(/\s+/g,' '),category:$('category').value,priority:$('priority').value,due:$('due').value,status:$('status').value,remarks:$('remarks').value.trim()};if(!item.project||!item.task)return;if(editing===null)tasks.push(item);else tasks[editing]=item;resetForm();save()});
+function resetForm(){editing=null;$('taskForm').reset();$('formTitle').textContent='Add New Task';$('saveBtn').textContent='＋ Add Task';$('cancelBtn').hidden=true}
+$('cancelBtn').onclick=resetForm;
+window.editTask=i=>{const t=tasks[i];editing=i;['project','task','responsible','category','priority','due','status','remarks'].forEach(k=>$(k).value=t[k]||'');$('formTitle').textContent='Edit Task';$('saveBtn').textContent='Save Changes';$('cancelBtn').hidden=false;window.scrollTo({top:0,behavior:'smooth'})};
+window.deleteTask=i=>{if(confirm('Delete this task?')){tasks.splice(i,1);if(editing===i)resetForm();else if(editing!==null&&editing>i)editing--;save()}};
+window.changeStatus=(i,s)=>{tasks[i].status=s;save()};
+window.moveJob=(i,dir)=>{
+ const t=tasks[i];if(!t)return;const shown=filteredTasks().filter(x=>String(x.responsible||'').trim()===String(t.responsible||'').trim());const pos=shown.indexOf(t),other=shown[pos+dir];if(!other)return;
+ const j=tasks.indexOf(other);[tasks[i],tasks[j]]=[tasks[j],tasks[i]];
+ if(editing===i)editing=j;else if(editing===j)editing=i;save();
+};
+window.moveProject=(i,dir)=>{
+ const projects=projectList(),j=i+dir;if(j<0||j>=projects.length)return;
+ const editingTask=editing===null?null:tasks[editing];[projects[i],projects[j]]=[projects[j],projects[i]];
+ const groups=new Map(projects.map(([k])=>[k,[]]));tasks.forEach(t=>groups.get(projectKey(t)).push(t));
+ tasks=projects.flatMap(([k])=>groups.get(k));if(editingTask)editing=tasks.indexOf(editingTask);save();
+};
+
+['search','filterStatus','filterCategory','filterProject','filterResponsible'].forEach(id=>$(id).addEventListener('input',render));
+if($('export')) $('export').onclick=()=>{const rows=[['Assign To','Project Name','Job Description','Category','Priority','Due Date','Status','Remarks'],...tasks.map(t=>[t.responsible||'',t.project,t.task,t.category,t.priority,t.due,effectiveStatus(t),t.remarks])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='pending-job-tracker.csv';a.click();URL.revokeObjectURL(a.href)};
+if($('print')) $('print').onclick=()=>window.print();
+// Retain the legacy widths field in backup files for backward compatibility.
+const defaults=[48,250,340,100,85,115,145,90,210,210];
+let widths=(()=>{try{const v=JSON.parse(localStorage.getItem('mylivoColumnWidths_v2')||'null');return Array.isArray(v)&&v.length===10?v.map((n,i)=>Number.isFinite(n)&&n>=45&&n<=1200?n:defaults[i]):defaults.slice();}catch(e){return defaults.slice();}})();
+function applyColumnWidths(){document.querySelectorAll('.job-table').forEach(table=>{table.querySelectorAll('th').forEach((th,i)=>{if(widths[i])th.style.width=widths[i]+'px';});});}
+function attachColumnResizers(){
+ document.querySelectorAll('.job-table th').forEach((th,index)=>{
+  if(th.querySelector('.col-resizer'))return;
+  const grip=document.createElement('span');grip.className='col-resizer';grip.setAttribute('aria-label','Drag to resize column');th.appendChild(grip);
+  grip.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const startX=e.clientX,startW=th.getBoundingClientRect().width;grip.classList.add('dragging');grip.setPointerCapture(e.pointerId);
+   const move=ev=>{const w=Math.max(45,Math.min(1200,Math.round(startW+ev.clientX-startX)));widths[index]=w;document.querySelectorAll('.job-table').forEach(table=>table.querySelectorAll('th').forEach((h,i)=>{if(i===index)h.style.width=w+'px';}));};
+   const end=()=>{grip.classList.remove('dragging');try{localStorage.setItem('mylivoColumnWidths_v2',JSON.stringify(widths));}catch(e){}grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',end);grip.removeEventListener('pointercancel',end);};
+   grip.addEventListener('pointermove',move);grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
+  });
+ });applyColumnWidths();
+}
+render();
+function downloadBackup(){
+ const data={format:'MylivoJobManager',version:1,exportedAt:new Date().toISOString(),tasks,widths};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='Job_Manager_Backup_'+localDate()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+$('backup').onclick=downloadBackup;
+$('restore').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const data=JSON.parse(await f.text());
+  if(!['NirobJobTracker','MylivoJobManager'].includes(data.format)||data.version!==1||!Array.isArray(data.tasks)||!Array.isArray(data.widths)||(data.widths.length!==9&&data.widths.length!==10))throw Error('Invalid backup');
+  const clean=data.tasks.map(t=>{
+   if(!t||typeof t!=='object'||typeof t.project!=='string'||typeof t.task!=='string'||!['Office','Personal','Learning','Family','Other'].includes(t.category)||!['High','Medium','Low'].includes(t.priority)||!['Pending','In Progress','On Hold','Waiting for Response','Completed'].includes(t.status))throw Error('Invalid task');
+   return {project:t.project,task:t.task,responsible:typeof t.responsible==='string'?t.responsible:'',category:t.category,priority:t.priority,due:typeof t.due==='string'?t.due:'',status:t.status,remarks:typeof t.remarks==='string'?t.remarks:''};
+  });
+  const w=defaults.map((d,i)=>{const v=data.widths[i];return Number.isFinite(v)&&v>=40&&v<=2000?Math.round(v):d;});
+  if(!confirm('Restore '+clean.length+' tasks? This replaces current tasks and column widths.'))return;
+  tasks=clean;widths=w;try{localStorage.setItem('mylivoColumnWidths_v2',JSON.stringify(widths));}catch(e){}resetForm();save();alert('Backup restored.');
+ }catch(err){alert('Unable to restore. Select a valid Job Tracker JSON backup.');}
+};
+
+// Offline Office Open XML exports: ZIP stored entries, no external libraries.
+let reportHeadingOverride='';
+function reportTitle(){
+ if(reportHeadingOverride)return reportHeadingOverride;
+ const source=exportTasks||tasks;
+ const projectNames=[...new Set(source.map(t=>String(t.project||'').trim()).filter(Boolean))];
+ return projectNames.length===1?projectNames[0].toLocaleUpperCase():'ALL PROJECTS';
+}
+const reportHeads=['SL','Assign To','Project Name','Job Description','Category','Priority','Due Date','Status','Remarks'];
+function reportWidths(){const base=widths.slice(0,9).map(v=>Math.max(45,Number(v)||45));const total=base.reduce((a,b)=>a+b,0);return base.map(v=>v/total*100);}
+function reportSort(source){return source.map((t,i)=>({t,i})).sort((a,b)=>{const ar=String(a.t.responsible||'').trim().toLocaleLowerCase(),br=String(b.t.responsible||'').trim().toLocaleLowerCase();const personOrder=ar.localeCompare(br);if(personOrder!==0)return personOrder;const ad=String(a.t.due||'').trim(),bd=String(b.t.due||'').trim();if(!ad&&!bd)return a.i-b.i;if(!ad)return 1;if(!bd)return -1;const dateOrder=ad.localeCompare(bd);return dateOrder||a.i-b.i;}).map(x=>x.t);}
+function reportRows(source=filteredTasks()){const counts=new Map();return reportSort(source).map(t=>{const person=String(t.responsible||'').trim();const serial=(counts.get(person)||0)+1;counts.set(person,serial);return [serial,t.responsible||'',t.project,t.task,t.category,t.priority,t.due||'',effectiveStatus(t),t.remarks||''];});}
+let exportTasks=null,exportLabel='All_Jobs';function currentReportRows(){return reportRows(exportTasks||tasks);}
+window.exportProject=(encoded,format)=>{reportHeadingOverride='';const key=decodeURIComponent(encoded);exportTasks=tasks.filter(t=>projectKey(t)===key);exportLabel=(exportTasks[0]?.project||'Selected_Job').replace(/[^a-z0-9_-]+/gi,'_');if(format==='xlsx')makeXlsx();else if(format==='docx')makeDocx();else{preparePrint();window.print();}setTimeout(()=>{exportTasks=null;},1000);};
+window.exportResponsibleGroup=(encoded,format)=>{
+ const person=decodeURIComponent(encoded), match=person||'';
+ exportTasks=tasks.filter(t=>String(t.responsible||'').trim()===match);
+ if(!exportTasks.length){alert('No jobs found for this assigned person.');exportTasks=null;return;}
+ reportHeadingOverride=(person?person.toLocaleUpperCase():'UNASSIGNED')+' JOB LIST';
+ exportLabel=(person||'Unassigned')+'_Job_List';
+ if(format==='xlsx')makeXlsx();else if(format==='docx')makeDocx();else{preparePrint();window.print();}
+ setTimeout(()=>{exportTasks=null;reportHeadingOverride='';},1200);
+};
+window.exportResponsibleJobs=(format)=>{
+ const person=$('exportResponsible').value;
+ if(!person){alert('Please select a assigned person first.');return;}
+ exportTasks=tasks.filter(t=>String(t.responsible||'').trim()===person&&effectiveStatus(t)!=='Completed');
+ if(!exportTasks.length){alert('No unfinished jobs found for '+person+'.');exportTasks=null;return;}
+ reportHeadingOverride=person.toLocaleUpperCase()+' PENDING JOB LIST';
+ exportLabel=(person+'_Pending_Job_List').replace(/[^a-z0-9_-]+/gi,'_');
+ if(format==='xlsx')makeXlsx();else if(format==='docx')makeDocx();else{preparePrint();window.print();}
+ setTimeout(()=>{exportTasks=null;reportHeadingOverride='';},1200);
+};
+function xml(v){return String(v??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');}
+const enc=new TextEncoder();
+function zip(entries){
+ const chunks=[],central=[];let offset=0,cs=0;
+ const crc=b=>{let c=0xffffffff;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
+ function header(n){const b=new Uint8Array(n),v=new DataView(b.buffer);return {b,u:(i,x)=>v.setUint16(i,x,true),l:(i,x)=>v.setUint32(i,x,true)};}
+ for(const [name,content] of Object.entries(entries)){
+  const n=enc.encode(name),d=enc.encode(content),c=crc(d),h=header(30);h.l(0,0x04034b50);h.u(4,20);h.u(6,0x800);h.u(12,33);h.l(14,c);h.l(18,d.length);h.l(22,d.length);h.u(26,n.length);
+  chunks.push(h.b,n,d);const z=header(46);z.l(0,0x02014b50);z.u(4,20);z.u(6,20);z.u(8,0x800);z.u(14,33);z.l(16,c);z.l(20,d.length);z.l(24,d.length);z.u(28,n.length);z.l(42,offset);central.push(z.b,n);cs+=46+n.length;offset+=30+n.length+d.length;
+ }
+ const end=header(22),count=Object.keys(entries).length;end.l(0,0x06054b50);end.u(8,count);end.u(10,count);end.l(12,cs);end.l(16,offset);return new Blob([...chunks,...central,end.b]);
+}
+const relStart='http://schemas.openxmlformats.org/package/2006/relationships';
+const officeRel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+const xmlHead='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function rootR(target,type){return xmlHead+'<Relationships xmlns="'+relStart+'"><Relationship Id="rId1" Type="'+officeRel+type+'" Target="'+target+'"/></Relationships>';}
+function types(overrides){return xmlHead+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+overrides.map(([p,t])=>'<Override PartName="/'+p+'" ContentType="'+t+'"/>').join('')+'</Types>';}
+function downloadOffice(entries,ext,mime){const blob=new Blob([zip(entries)],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Mylivo_Job_Manager_'+exportLabel+'_'+fileDateTime()+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function makeXlsx(){
+ const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+ const rows=[['MYLIVO DIGITAL PRODUCT - V1'],[reportTitle()],[reportDateTime()],reportHeads,...currentReportRows()];
+ const cells=rows.map((r,i)=>'<row r="'+(i+1)+'"'+(i===0?' ht="28" customHeight="1"':'')+'>'+r.map((v,j)=>{const ref=String.fromCharCode(65+j)+(i+1),style=i===0?7:i===1?1:i===2?2:i===3?3:(([0,1,4,5,6,7].includes(j))?(r[7]==='Overdue'?9:8):(r[7]==='Overdue'?5:4));return '<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(v)+'</t></is></c>';}).join('')+'</row>').join('');
+ const styles=xmlHead+'<styleSheet xmlns="'+ns+'"><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font><font><color rgb="FFB91C1C"/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FF64748B"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+ const sheet=xmlHead+'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="30"/><cols>'+reportHeads.map((h,i)=>{const vals=currentReportRows().map(r=>String(r[i]??''));const maxLen=Math.max(h.length,...vals.map(v=>v.length));const width=Math.min(38,Math.max(i===0?6:10,Math.ceil(maxLen*0.9)+3));return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+width+'" customWidth="1"/>';}).join('')+'</cols><sheetData>'+cells+'</sheetData><mergeCells count="3"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/><mergeCell ref="A3:I3"/></mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+ const entries={'[Content_Types].xml':types([['xl/workbook.xml','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'],['xl/worksheets/sheet1.xml','application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml'],['xl/styles.xml','application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml']]),'_rels/.rels':rootR('xl/workbook.xml','officeDocument'),'xl/workbook.xml':xmlHead+'<workbook xmlns="'+ns+'" xmlns:r="'+officeRel.slice(0,-1)+'"><sheets><sheet name="Job Tracker" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\'Job Tracker\'!$1:$4</definedName></definedNames></workbook>','xl/_rels/workbook.xml.rels':xmlHead+'<Relationships xmlns="'+relStart+'"><Relationship Id="rId1" Type="'+officeRel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+officeRel+'styles" Target="styles.xml"/></Relationships>','xl/worksheets/sheet1.xml':sheet,'xl/styles.xml':styles};
+ downloadOffice(entries,'xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+};
+function makeDocx(){
+ const w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const p=(v,b=false,center=false,size='18',color='',right=false)=>'<w:p><w:pPr><w:spacing w:after="60"/>'+(center?'<w:jc w:val="center"/>':right?'<w:jc w:val="right"/><w:ind w:right="420"/>':'')+'</w:pPr><w:r><w:rPr>'+(b?'<w:b/>':'')+(color?'<w:color w:val="'+color+'"/>':'')+'<w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+xml(v)+'</w:t></w:r></w:p>';
+ const exportWidths=reportWidths();const widths=exportWidths.map(x=>Math.round(15300*x/100));widths[widths.length-1]+=15300-widths.reduce((a,b)=>a+b,0);
+ const row=(r,head=false)=>{const overdue=!head&&r[7]==='Overdue';return '<w:tr><w:trPr><w:cantSplit/>'+(head?'<w:tblHeader/>':'')+'</w:trPr>'+r.map((v,i)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[i]+'" w:type="dxa"/>'+(head?'<w:shd w:fill="DCE8F4"/>':'')+((head||[0,1,4,5,6,7].includes(i))?'<w:vAlign w:val="center"/>':'')+(overdue?'<w:shd w:fill="FEE2E2"/>':'')+'</w:tcPr>'+p(v,head||[0,1,4,5,6,7].includes(i),head||[0,1,4,5,6,7].includes(i),'18',overdue?'B91C1C':'')+'</w:tc>').join('')+'</w:tr>';};
+ const doc=xmlHead+'<w:document xmlns:w="'+w+'"><w:body>'+p('MYLIVO DIGITAL PRODUCT - V1',true,false,'16','64748B',true)+p(reportTitle(),true,true)+p(reportDateTime(),false,false)+'<w:tbl><w:tblPr><w:tblW w:w="15300" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(x=>'<w:'+x+' w:val="single" w:sz="4" w:color="AAB8C8"/>').join('')+'</w:tblBorders></w:tblPr><w:tblGrid>'+widths.map(x=>'<w:gridCol w:w="'+x+'"/>').join('')+'</w:tblGrid>'+row(reportHeads,true)+currentReportRows().map(r=>row(r)).join('')+'</w:tbl><w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>';
+ downloadOffice({'[Content_Types].xml':types([['word/document.xml','application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml']]),'_rels/.rels':rootR('word/document.xml','officeDocument'),'word/document.xml':doc},'docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+};
+// Browser print engine provides PDF generation through Save as PDF.
+const printReport=document.createElement('div');printReport.id='printReport';document.body.appendChild(printReport);
+function preparePrint(){document.title='';printReport.innerHTML='<p class=\"brandline\">MYLIVO DIGITAL PRODUCT - V1</p><h1>'+xml(reportTitle())+'</h1><p class="reportdate">'+xml(reportDateTime())+'</p><table><colgroup>'+reportWidths().map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+reportHeads.map((h,i)=>'<th'+([0,1,4,5,6,7].includes(i)?' style="text-align:center;vertical-align:middle"':'')+'>'+xml(h)+'</th>').join('')+'</tr></thead><tbody>'+currentReportRows().map(r=>'<tr'+(r[7]==='Overdue'?' class="overdue-row"':'')+'>'+r.map((v,i)=>'<td'+([0,1,4,5,6,7].includes(i)?' style="text-align:center;vertical-align:middle"':'')+'>'+xml(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+$('xlsx').onclick=()=>{exportTasks=tasks.slice();reportHeadingOverride='';exportLabel='All_Jobs';makeXlsx();exportTasks=null;};
+$('docx').onclick=()=>{exportTasks=tasks.slice();reportHeadingOverride='';exportLabel='All_Jobs';makeDocx();exportTasks=null;};
+$('pdf').onclick=()=>{exportTasks=tasks.slice();reportHeadingOverride='';exportLabel='All_Jobs';preparePrint();window.print();setTimeout(()=>exportTasks=null,1000);};
+window.addEventListener('beforeprint',preparePrint);window.addEventListener('afterprint',()=>{exportTasks=null;});
+function refreshDay(){const el=document.getElementById('todayDisplay');if(el)el.textContent='Date: '+reportDate();document.title=' ';if(typeof render==='function')render();}
+refreshDay();setInterval(refreshDay,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});
+
+
+</script>
+</body></html>
